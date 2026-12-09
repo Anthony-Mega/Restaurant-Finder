@@ -1,0 +1,39 @@
+
+1. Project Overview & Goal
+
+• What it is: A full-stack AI web application that helps users discover local restaurants based on their city/neighborhood, preferred cuisine, and budget ($ to $$$$), while letting them save favorite spots to the cloud.
+• Problem solved: Eliminates the hassle of filtering through cluttered review sites when you just want quick, budget-aware dining options in your area.
+
+2. Tech Stack & Cloud Tools Used
+
+• Backend & Runtime: Java 21 and Spring Boot 4.1 (spring-boot-starter-web) for building the REST API and serving static web pages.
+• Generative AI: Spring AI (spring-ai-starter-model-google-genai) connected to Gemini 2.5 Flash to dynamically generate tailored restaurant recommendations.
+• Cloud Database: Google Cloud Datastore (via the native google-cloud-datastore Java SDK) for NoSQL persistence of saved favorite restaurants.
+• Frontend: HTML5, CSS3, and JavaScript (fetch API) for an interactive, two-page web interface (index.html and favorites.html).
+• Development Environment: Built and tested in Google Cloud Shell using Apache Maven and IAM service account authentication.
+
+3. System Architecture & Data Flow
+
+• Frontend (index.html & favorites.html): Captures user search criteria or favorite restaurant details and sends asynchronous JSON requests to the backend.
+• Controller Layer (RestaurantController): Exposes three REST endpoints under /api/restaurants:
+	• POST /search — forwards search criteria to the service layer and returns AI recommendations.
+	• POST /favorites — saves a new restaurant record to Cloud Datastore.
+	• GET /favorites — retrieves all saved restaurants from Cloud Datastore.
+• Service Layer (RestaurantService):
+	• Builds a structured prompt from the user's location, cuisine, and price inputs and calls Gemini via Spring AI's ChatClient.
+	• Maps SavedRestaurant objects to Cloud Datastore entities (FullEntity) and queries stored records.
+
+4. Key Features
+
+• Smart Dining Search: Filters recommendations by city/neighborhood, optional food type, and price tier ($ through $$$$), returning 5 local restaurants with signature dishes and neighborhood info.
+• Persistent Favorites List: Allows users to save restaurant names, cuisines, price tiers, and personal notes (e.g., must-try dishes) directly to Google Cloud Datastore.
+• Graceful Error Handling: Surfaces clear API and server status feedback in the UI if requests fail.
+
+5. Challenges Solved & Future Improvements
+
+• Challenges Solved:
+	• Resolved dependency conflicts between Spring Boot 4.1 and legacy Spring Data Datastore starters by integrating Google's native Cloud Datastore SDK directly.
+	• Configured Google Cloud API enablement, IAM permissions, and Gemini API key authentication in Cloud Shell.
+• Future Enhancements:
+	• Return structured JSON cards from Gemini so users can click a "Save" button directly next to each recommended restaurant.
+	• Containerize and deploy the app to Google Cloud Run for public web access.
