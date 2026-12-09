@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Local Restaurant Finder</title>
+    <style>
+        body { font-family: system-ui, sans-serif; max-width: 750px; margin: 2rem auto; padding: 0 1rem; line-height: 1.6; }
+        .nav { margin-bottom: 1.5rem; }
+        .nav a { margin-right: 1rem; color: #0b57d0; text-decoration: none; font-weight: 600; }
+        .card { border: 1px solid #ddd; border-radius: 8px; padding: 1.5rem; background: #fafafa; }
+        .form-group { margin-bottom: 1rem; }
+        label { display: block; font-weight: 600; margin-bottom: 0.3rem; }
+        input, select { width: 100%; padding: 0.6rem; border: 1px solid #ccc; border-radius: 4px; box-sizing: border-box; }
+        button { background: #0b57d0; color: white; border: none; padding: 0.75rem 1.5rem; border-radius: 4px; cursor: pointer; font-size: 1rem; }
+        button:hover { background: #0842a0; }
+        #results { margin-top: 1.5rem; white-space: pre-wrap; background: #fff; padding: 1.2rem; border: 1px solid #e0e0e0; border-radius: 8px; display: none; }
+    </style>
+</head>
+<body>
+    <div class="nav">
+        <a href="/">Find Restaurants</a>
+        <a href="/favorites.html">Saved Favorites (Datastore)</a>
+    </div>
+
+    <h1>Local Restaurant Finder</h1>
+    <div class="card">
+        <div class="form-group">
+            <label for="location">City or Neighborhood</label>
+            <input type="text" id="location" placeholder="e.g., Fraser, MI or Downtown Detroit" value="Fraser, MI">
+        </div>
+        <div class="form-group">
+            <label for="cuisine">Type of Food / Cuisine (Optional)</label>
+            <input type="text" id="cuisine" placeholder="e.g., Italian, Tacos, Sushi, Burgers">
+        </div>
+        <div class="form-group">
+            <label for="priceRange">Price Range</label>
+            <select id="priceRange">
+                <option value="Any">Any Price</option>
+                <option value="$">$ (Inexpensive / Under $15)</option>
+                <option value="$$">$$ (Moderate / $15–$30)</option>
+                <option value="$$$">$$$ (Upscale / $30–$60)</option>
+                <option value="$$$$">$$$$ (Fine Dining / $60+)</option>
+            </select>
+        </div>
+        <button onclick="searchRestaurants()">Find Restaurants</button>
+    </div>
+
+    <div id="results"></div>
+
+    <script>
+        async function searchRestaurants() {
+            const resultsDiv = document.getElementById('results');
+            resultsDiv.style.display = 'block';
+            resultsDiv.textContent = 'Asking Gemini for local recommendations...';
+
+            const payload = {
+                location: document.getElementById('location').value,
+                cuisine: document.getElementById('cuisine').value,
+                priceRange: document.getElementById('priceRange').value
+            };
+
+            try {
+                const response = await fetch('/api/restaurants/search', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+                const data = await response.json();
+                resultsDiv.textContent = data.results;
+            } catch (err) {
+                resultsDiv.textContent = 'Error fetching recommendations: ' + err.message;
+            }
+        }
+    </script>
+</body>
+</html>
