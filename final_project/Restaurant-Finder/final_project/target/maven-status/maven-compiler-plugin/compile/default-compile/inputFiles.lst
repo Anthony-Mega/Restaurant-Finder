@@ -1,0 +1,7 @@
+/home/a_megalizzi/Restaurant-Finder/final_project/src/main/java/com/example/restaurantfinder/RestaurantFinderApplication.java
+/home/a_megalizzi/Restaurant-Finder/final_project/src/main/java/com/example/restaurantfinder/controller/RestaurantController.java
+/home/a_megalizzi/Restaurant-Finder/final_project/src/main/java/com/example/restaurantfinder/model/RestaurantRecommendation.java
+/home/a_megalizzi/Restaurant-Finder/final_project/src/main/java/com/example/restaurantfinder/model/SavedRestaurant.java
+/home/a_megalizzi/Restaurant-Finder/final_project/src/main/java/com/example/restaurantfinder/model/SearchRequest.java
+/home/a_megalizzi/Restaurant-Finder/final_project/src/main/java/com/example/restaurantfinder/model/SearchResponse.java
+/home/a_megalizzi/Restaurant-Finder/final_project/src/main/java/com/example/restaurantfinder/service/RestaurantService.java

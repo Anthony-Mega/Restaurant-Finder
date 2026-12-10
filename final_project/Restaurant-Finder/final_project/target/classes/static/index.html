@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Local Restaurant Finder (Gemini AI)</title>
+    <style>
+        body { font-family: system-ui, sans-serif; max-width: 750px; margin: 2rem auto; padding: 0 1rem; line-height: 1.6; }
+        .nav { margin-bottom: 1.5rem; }
+        .nav a { margin-right: 1rem; color: #0b57d0; text-decoration: none; font-weight: 600; }
+        .card { border: 1px solid #ddd; border-radius: 8px; padding: 1.5rem; background: #fafafa; }
+        .form-group { margin-bottom: 1rem; }
+        label { display: block; font-weight: 600; margin-bottom: 0.3rem; }
+        input, select { width: 100%; padding: 0.6rem; border: 1px solid #ccc; border-radius: 4px; box-sizing: border-box; }
+        button, .btn-link { background: #0b57d0; color: white; border: none; padding: 0.65rem 1.25rem; border-radius: 4px; cursor: pointer; font-size: 0.95rem; text-decoration: none; display: inline-block; font-family: inherit; }
+        button:hover, .btn-link:hover { background: #0842a0; }
+        button:disabled { opacity: 0.7; cursor: default; }
+        #results { margin-top: 1.5rem; display: none; }
+        .result-card { border: 1px solid #e0e0e0; border-radius: 8px; padding: 1.1rem 1.25rem; background: #fff; margin-bottom: 1rem; }
+        .result-header { display: flex; justify-content: space-between; align-items: baseline; gap: 0.75rem; margin-bottom: 0.4rem; }
+        .result-title { font-size: 1.15rem; font-weight: 700; margin: 0; }
+        .price-badge { background: #e8f0fe; color: #0b57d0; font-weight: 600; padding: 0.15rem 0.55rem; border-radius: 999px; font-size: 0.85rem; }
+        .result-meta { margin: 0.25rem 0; color: #333; }
+        .result-actions { display: flex; flex-wrap: wrap; gap: 0.65rem; margin-top: 0.85rem; align-items: center; }
+        .btn-save { background: #188038; }
+        .btn-save:hover:not(:disabled) { background: #13692e; }
+        .btn-maps { background: #1a73e8; }
+        .btn-maps:hover { background: #1558b0; }
+        .status-msg { font-size: 0.9rem; color: #188038; font-weight: 600; }
+        .raw-results { white-space: pre-wrap; background: #fff; padding: 1.2rem; border: 1px solid #e0e0e0; border-radius: 8px; }
+        .error { color: #b3261e; font-weight: 600; }
+    </style>
+</head>
+<body>
+    <div class="nav">
+        <a href="/">Find Restaurants</a>
+        <a href="/favorites.html">Saved Favorites (Datastore)</a>
+    </div>
+
+    <h1>Local Restaurant Finder</h1>
+    <div class="card">
+        <div class="form-group">
+            <label for="location">City or Neighborhood</label>
+            <input type="text" id="location" placeholder="e.g., Fraser, MI or Downtown Detroit" value="Fraser, MI">
+        </div>
+        <div class="form-group">
+            <label for="cuisine">Type of Food / Cuisine (Optional)</label>
+            <input type="text" id="cuisine" placeholder="e.g., Italian, Tacos, Sushi, Burgers">
+        </div>
+        <div class="form-group">
+            <label for="priceRange">Price Range</label>
+            <select id="priceRange">
+                <option value="Any">Any Price</option>
+                <option value="$">$ (Inexpensive / Under $15)</option>
+                <option value="$$">$$ (Moderate / $15–$30)</option>
+                <option value="$$$">$$$ (Upscale / $30–$60)</option>
+                <option value="$$$$">$$$$ (Fine Dining / $60+)</option>
+            </select>
+        </div>
+        <button onclick="searchRestaurants()">Find Restaurants</button>
+    </div>
+
+    <div id="results"></div>
+
+    <script>
+        function buildMapsUrl(restaurant, fallbackLocation) {
+            if (restaurant.mapsUrl && restaurant.mapsUrl.startsWith('https://')) {
+                return restaurant.mapsUrl;
+            }
+            const query = [restaurant.name, restaurant.address || fallbackLocation].filter(Boolean).join(' ');
+            return 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(query);
+        }
+
+        function buildNotes(restaurant) {
+            const parts = [];
+            if (restaurant.signatureDish) {
+                parts.push('Signature dish: ' + restaurant.signatureDish);
+            }
+            if (restaurant.address) {
+                parts.push('Area: ' + restaurant.address);
+            }
+            return parts.join(' | ');
+        }
+
+        async function saveRestaurantToFavorites(restaurant, saveButton, statusSpan) {
+            saveButton.disabled = true;
+            saveButton.textContent = 'Saving...';
+            statusSpan.textContent = '';
+            statusSpan.className = 'status-msg';
+
+            const payload = {
+                name: restaurant.name || '',
+                cuisine: restaurant.cuisine || '',
+                priceRange: restaurant.priceRange || '$$',
+                notes: buildNotes(restaurant)
+            };
+
+            try {
+                const res = await fetch('/api/restaurants/favorites', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+                if (!res.ok) {
+                    throw new Error('Server returned ' + res.status);
+                }
+                saveButton.textContent = 'Saved to Favorites ✓';
+                statusSpan.textContent = 'Saved!';
+            } catch (err) {
+                saveButton.disabled = false;
+                saveButton.textContent = 'Save to Favorites';
+                statusSpan.className = 'error';
+                statusSpan.textContent = 'Failed to save: ' + err.message;
+            }
+        }
+
+        function renderRestaurantCard(restaurant, fallbackLocation) {
+            const card = document.createElement('div');
+            card.className = 'result-card';
+
+            const header = document.createElement('div');
+            header.className = 'result-header';
+
+            const title = document.createElement('h3');
+            title.className = 'result-title';
+            title.textContent = restaurant.name || 'Restaurant';
+            header.appendChild(title);
+
+            if (restaurant.priceRange) {
+                const badge = document.createElement('span');
+                badge.className = 'price-badge';
+                badge.textContent = restaurant.priceRange;
+                header.appendChild(badge);
+            }
+            card.appendChild(header);
+
+            const cuisineLine = document.createElement('p');
+            cuisineLine.className = 'result-meta';
+            const cuisineParts = [restaurant.cuisine, restaurant.signatureDish ? 'Signature dish: ' + restaurant.signatureDish : ''].filter(Boolean);
+            cuisineLine.textContent = cuisineParts.join(' — ');
+            card.appendChild(cuisineLine);
+
+            if (restaurant.address) {
+                const addressLine = document.createElement('p');
+                addressLine.className = 'result-meta';
+                addressLine.textContent = 'Location: ' + restaurant.address;
+                card.appendChild(addressLine);
+            }
+
+            const actions = document.createElement('div');
+            actions.className = 'result-actions';
+
+            const saveBtn = document.createElement('button');
+            saveBtn.type = 'button';
+            saveBtn.className = 'btn-save';
+            saveBtn.textContent = 'Save to Favorites';
+
+            const mapsLink = document.createElement('a');
+            mapsLink.className = 'btn-link btn-maps';
+            mapsLink.href = buildMapsUrl(restaurant, fallbackLocation);
+            mapsLink.target = '_blank';
+            mapsLink.rel = 'noopener noreferrer';
+            mapsLink.textContent = 'Menu & Directions (Google Maps)';
+
+            const statusSpan = document.createElement('span');
+            statusSpan.className = 'status-msg';
+
+            saveBtn.addEventListener('click', () => saveRestaurantToFavorites(restaurant, saveBtn, statusSpan));
+
+            actions.appendChild(saveBtn);
+            actions.appendChild(mapsLink);
+            actions.appendChild(statusSpan);
+            card.appendChild(actions);
+
+            return card;
+        }
+
+        async function searchRestaurants() {
+            const resultsDiv = document.getElementById('results');
+            resultsDiv.className = '';
+            resultsDiv.style.display = 'block';
+            resultsDiv.textContent = 'Asking Gemini for local recommendations...';
+
+            const locationValue = document.getElementById('location').value;
+            const payload = {
+                location: locationValue,
+                cuisine: document.getElementById('cuisine').value,
+                priceRange: document.getElementById('priceRange').value
+            };
+
+            try {
+                const response = await fetch('/api/restaurants/search', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+                const text = await response.text();
+                if (!response.ok) {
+                    resultsDiv.className = 'error';
+                    resultsDiv.textContent = 'Server Error (' + response.status + '): ' + text;
+                    return;
+                }
+
+                const data = JSON.parse(text);
+                resultsDiv.textContent = '';
+
+                if (Array.isArray(data.restaurants) && data.restaurants.length > 0) {
+                    data.restaurants.forEach(restaurant => {
+                        resultsDiv.appendChild(renderRestaurantCard(restaurant, locationValue));
+                    });
+                } else {
+                    const fallback = document.createElement('div');
+                    fallback.className = 'raw-results';
+                    fallback.textContent = data.results || 'No results returned.';
+                    resultsDiv.appendChild(fallback);
+                }
+            } catch (err) {
+                resultsDiv.className = 'error';
+                resultsDiv.textContent = 'Network Error: ' + err.message;
+            }
+        }
+    </script>
+</body>
+</html>

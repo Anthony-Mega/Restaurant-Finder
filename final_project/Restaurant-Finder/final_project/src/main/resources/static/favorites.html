@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Saved Favorites - Cloud Datastore</title>
+    <style>
+        body { font-family: system-ui, sans-serif; max-width: 750px; margin: 2rem auto; padding: 0 1rem; line-height: 1.6; }
+        .nav { margin-bottom: 1.5rem; }
+        .nav a { margin-right: 1rem; color: #0b57d0; text-decoration: none; font-weight: 600; }
+        .card { border: 1px solid #ddd; border-radius: 8px; padding: 1.5rem; background: #fafafa; margin-bottom: 1.5rem; }
+        .form-group { margin-bottom: 1rem; }
+        label { display: block; font-weight: 600; margin-bottom: 0.3rem; }
+        input, select { width: 100%; padding: 0.6rem; border: 1px solid #ccc; border-radius: 4px; box-sizing: border-box; }
+        button { background: #188038; color: white; border: none; padding: 0.75rem 1.5rem; border-radius: 4px; cursor: pointer; font-size: 1rem; }
+        .fav-item { border-bottom: 1px solid #eee; padding: 0.8rem 0; }
+    </style>
+</head>
+<body>
+    <div class="nav">
+        <a href="/">Find Restaurants</a>
+        <a href="/favorites.html">Saved Favorites (Datastore)</a>
+    </div>
+
+    <h1>Save a Favorite Restaurant</h1>
+    <div class="card">
+        <div class="form-group">
+            <label for="name">Restaurant Name</label>
+            <input type="text" id="name" placeholder="e.g., Green Lantern Lounge">
+        </div>
+        <div class="form-group">
+            <label for="cuisine">Cuisine</label>
+            <input type="text" id="cuisine" placeholder="e.g., Pizza">
+        </div>
+        <div class="form-group">
+            <label for="priceRange">Price Tier</label>
+            <select id="priceRange">
+                <option value="$">$</option>
+                <option value="$$" selected>$$</option>
+                <option value="$$$">$$$</option>
+                <option value="$$$$">$$$$</option>
+            </select>
+        </div>
+        <div class="form-group">
+            <label for="notes">Notes / Must-Try Dish</label>
+            <input type="text" id="notes" placeholder="e.g., Pepperoni pizza & antipasto salad">
+        </div>
+        <button onclick="saveFavorite()">Save to Cloud Datastore</button>
+    </div>
+
+    <h2>Saved List</h2>
+    <div id="favoritesList">Loading saved restaurants...</div>
+
+    <script>
+        async function loadFavorites() {
+            const listDiv = document.getElementById('favoritesList');
+            try {
+                const res = await fetch('/api/restaurants/favorites');
+                const items = await res.json();
+                if (!items.length) {
+                    listDiv.innerHTML = '<p>No saved restaurants yet.</p>';
+                    return;
+                }
+                listDiv.innerHTML = items.map(r => `
+                    <div class="fav-item">
+                        <strong>${r.name}</strong> (${r.priceRange}) — ${r.cuisine}<br>
+                        <small>${r.notes || ''}</small>
+                    </div>
+                `).join('');
+            } catch (err) {
+                listDiv.textContent = 'Error loading favorites: ' + err.message;
+            }
+        }
+
+        async function saveFavorite() {
+            const payload = {
+                name: document.getElementById('name').value,
+                cuisine: document.getElementById('cuisine').value,
+                priceRange: document.getElementById('priceRange').value,
+                notes: document.getElementById('notes').value
+            };
+
+            await fetch('/api/restaurants/favorites', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
+            });
+
+            document.getElementById('name').value = '';
+            document.getElementById('notes').value = '';
+            loadFavorites();
+        }
+
+        loadFavorites();
+    </script>
+</body>
+</html>
